@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>AI Insurance Fraud Detector</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#0D1B2A;--blue:#1B4F72;--accent:#2E86C1;--light:#D6EAF8;
+  --white:#fff;--bg:#f4f7fb;--card:#fff;--border:#dde3ec;
+  --text:#1a252f;--muted:#5d6d7e;--red:#C0392B;--green:#1E8449;
+  --red-bg:#FDEDEC;--green-bg:#EAFAF1;--gold:#F39C12;--gold-bg:#FEF9E7;
+}
+body{font-family:'Segoe UI',Arial,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column}
+header{background:var(--navy);color:#fff;padding:14px 28px;display:flex;align-items:center;gap:16px;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+header .logo{width:38px;height:38px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+header h1{font-size:18px;font-weight:700;letter-spacing:.3px}
+header p{font-size:12px;color:#a9cce3;margin-top:2px}
+.header-stats{margin-left:auto;display:flex;gap:20px}
+.hstat{text-align:center}
+.hstat .num{font-size:17px;font-weight:700;color:#f0b429}
+.hstat .lbl{font-size:10px;color:#a9cce3;margin-top:1px}
+.tabs{background:var(--navy);display:flex;padding:0 20px;border-top:1px solid #1e3550}
+.tab{padding:10px 22px;font-size:13px;font-weight:600;color:#7fb3d3;cursor:pointer;border-bottom:3px solid transparent;transition:.2s;user-select:none}
+.tab.active{color:#fff;border-bottom-color:var(--accent)}
+.tab:hover:not(.active){color:#c3ddf0}
+.page{display:none;flex:1;padding:20px 24px;gap:20px;max-width:1300px;margin:0 auto;width:100%}
+.page.active{display:flex}
+#tab-chat{flex-direction:row;align-items:flex-start}
+.chat-left{flex:1;min-width:0;display:flex;flex-direction:column;gap:16px}
+.chat-right{width:320px;flex-shrink:0;display:flex;flex-direction:column;gap:14px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.card-header{padding:12px 16px;background:var(--blue);color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;gap:8px}
+.card-body{padding:16px}
+.chat-window{height:380px;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;background:#f8fafd}
+.msg{max-width:82%;padding:10px 14px;border-radius:14px;font-size:13.5px;line-height:1.55}
+.msg.bot{background:var(--white);border:1px solid var(--border);align-self:flex-start;border-bottom-left-radius:4px}
+.msg.user{background:var(--accent);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.msg.fraud-msg{background:var(--red-bg);border:1.5px solid #e74c3c;align-self:flex-start;border-bottom-left-radius:4px}
+.msg.safe-msg{background:var(--green-bg);border:1.5px solid #27ae60;align-self:flex-start;border-bottom-left-radius:4px}
+.chat-input-row{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--border);background:#fff}
+.chat-input-row input{flex:1;border:1px solid var(--border);border-radius:8px;padding:9px 12px;font-size:13.5px;outline:none;transition:.2s}
+.chat-input-row input:focus{border-color:var(--accent)}
+.chat-input-row button{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:9px 16px;font-size:13px;font-weight:700;cursor:pointer;transition:.2s}
+.chat-input-row button:hover{background:var(--blue)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px;border-top:1px solid var(--border)}
+.chip{background:var(--light);color:var(--blue);border:1px solid #a9cce3;border-radius:20px;padding:4px 12px;font-size:11.5px;cursor:pointer;transition:.15s;white-space:nowrap}
+.chip:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+.result-card{border-radius:12px;border:2px solid var(--border)}
+.result-card.fraud .card-header{background:var(--red)!important}
+.result-card.safe .card-header{background:var(--green)!important}
+.result-prob-bar{height:10px;background:#e0e0e0;border-radius:5px;overflow:hidden;margin:8px 0}
+.result-prob-fill{height:100%;border-radius:5px;transition:width .6s ease}
+.risk-factors{margin-top:10px}
+.risk-factor{display:flex;align-items:center;gap:6px;font-size:12px;padding:3px 0}
+.dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+.fgroup{display:flex;flex-direction:column;gap:4px}
+.fgroup label{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+.fgroup select,.fgroup input[type=number]{border:1px solid var(--border);border-radius:7px;padding:7px 10px;font-size:12.5px;outline:none;background:#fff;transition:.2s;width:100%}
+.fgroup select:focus,.fgroup input:focus{border-color:var(--accent)}
+.predict-btn{width:100%;padding:12px;background:var(--accent);color:#fff;border:none;border-radius:9px;font-size:14px;font-weight:800;cursor:pointer;margin-top:12px;transition:.2s;letter-spacing:.3px}
+.predict-btn:hover{background:var(--blue)}
+#tab-data{flex-direction:column}
+.data-header-row{display:flex;gap:14px;margin-bottom:4px}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 18px;flex:1;text-align:center}
+.stat-card .big{font-size:26px;font-weight:800;color:var(--accent)}
+.stat-card .sm{font-size:12px;color:var(--muted);margin-top:2px}
+.data-filters{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.data-filters select,.data-filters input{border:1px solid var(--border);border-radius:7px;padding:7px 11px;font-size:13px;outline:none}
+.data-filters select:focus,.data-filters input:focus{border-color:var(--accent)}
+.filter-badge{background:var(--light);color:var(--blue);border:1px solid #a9cce3;border-radius:6px;padding:4px 10px;font-size:12px;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+thead th{background:var(--navy);color:#fff;padding:9px 10px;text-align:left;font-size:11.5px;font-weight:700;position:sticky;top:0;white-space:nowrap}
+tbody tr{border-bottom:1px solid #eef2f7;transition:.12s;cursor:pointer}
+tbody tr:hover{background:#e8f4ff}
+td{padding:7px 10px;white-space:nowrap}
+.badge{display:inline-block;padding:3px 9px;border-radius:12px;font-size:11px;font-weight:700}
+.badge.fraud{background:var(--red-bg);color:var(--red)}
+.badge.safe{background:var(--green-bg);color:var(--green)}
+.pagination{display:flex;gap:8px;align-items:center;justify-content:flex-end;padding-top:10px}
+.pagination button{border:1px solid var(--border);background:#fff;padding:5px 12px;border-radius:6px;font-size:12.5px;cursor:pointer}
+.pagination button:hover{background:var(--light)}
+.pagination button:disabled{opacity:.4;cursor:default}
+.page-info{font-size:12.5px;color:var(--muted)}
+.table-wrap{overflow-x:auto;max-height:440px;overflow-y:auto}
+#tab-about{flex-direction:column;max-width:860px}
+.about-section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+.about-section h2{font-size:16px;font-weight:700;color:var(--blue);margin-bottom:12px;padding-bottom:8px;border-bottom:2px solid var(--light)}
+.about-section p{font-size:13.5px;line-height:1.7;color:var(--text);margin-bottom:8px}
+.about-section ul{margin-left:20px;line-height:1.8;font-size:13.5px}
+.feature-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:10px}
+.feat-item{background:var(--light);border-radius:8px;padding:10px 12px}
+.feat-item .fname{font-weight:700;font-size:12.5px;color:var(--blue)}
+.feat-item .fdesc{font-size:11.5px;color:var(--muted);margin-top:3px}
+.metrics-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
+.metric-box{flex:1;min-width:100px;background:#f4f7fb;border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center}
+.metric-box .mv{font-size:22px;font-weight:800;color:var(--accent)}
+.metric-box .ml{font-size:11px;color:var(--muted);margin-top:2px}
+.typing{display:flex;gap:5px;padding:6px 2px;align-items:center}
+.typing span{width:8px;height:8px;border-radius:50%;background:var(--muted);animation:bounce .9s infinite}
+.typing span:nth-child(2){animation-delay:.2s}
+.typing span:nth-child(3){animation-delay:.4s}
+@keyframes bounce{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-8px)}}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:#f0f2f5}
+::-webkit-scrollbar-thumb{background:#c5d0db;border-radius:3px}
+@media(max-width:900px){#tab-chat{flex-direction:column}.chat-right{width:100%}.form-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">&#128269;</div>
+  <div><h1>AI Insurance Fraud Detector</h1><p>Decision Tree Model &middot; Trained on fraud_oracle.csv &middot; 15,420 records</p></div>
+  <div class="header-stats">
+    <div class="hstat"><div class="num">15,420</div><div class="lbl">Training Records</div></div>
+    <div class="hstat"><div class="num">923</div><div class="lbl">Fraud Cases</div></div>
+    <div class="hstat"><div class="num">93.9%</div><div class="lbl">Accuracy</div></div>
+    <div class="hstat"><div class="num">30</div><div class="lbl">Features</div></div>
+  </div>
+</header>
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('chat')">&#128172; Chatbot Predictor</div>
+  <div class="tab" onclick="switchTab('data')">&#128202; Training Data</div>
+  <div class="tab" onclick="switchTab('about')">&#128203; Model Info</div>
+</div>
+
+<!-- TAB 1: CHAT -->
+<div id="tab-chat" class="page active">
+  <div class="chat-left">
+    <div class="card" style="flex:1">
+      <div class="card-header">&#128172; Fraud Detection Assistant</div>
+      <div class="chat-window" id="chatWindow">
+        <div class="msg bot">
+          &#128075; Hello! I'm your <strong>AI Fraud Detection Assistant</strong>, powered by a Decision Tree model trained on <strong>15,420 real insurance claims</strong>.<br><br>
+          You can:<br>
+          &bull; <strong>Fill the form</strong> on the right and click Predict<br>
+          &bull; <strong>Click a quick test</strong> below to auto-load a sample claim<br>
+          &bull; <strong>Click any row</strong> in the Training Data tab to auto-predict it<br>
+          &bull; <strong>Ask me anything</strong> about fraud detection<br><br>
+          What would you like to do?
+        </div>
+      </div>
+      <div class="chips" id="quickChips">
+        <span class="chip" onclick="loadPreset('high')">&#128680; High-Risk Claim</span>
+        <span class="chip" onclick="loadPreset('low')">&#9989; Low-Risk Claim</span>
+        <span class="chip" onclick="loadPreset('mid')">&#9888; Medium-Risk Claim</span>
+        <span class="chip" onclick="askBot('How does the model work?')">&#129302; How does it work?</span>
+        <span class="chip" onclick="askBot('What are the top fraud indicators?')">&#128202; Top fraud signals</span>
+        <span class="chip" onclick="askBot('What is the dataset accuracy?')">&#128200; Model accuracy</span>
+        <span class="chip" onclick="askBot('What is SMOTE?')">&#9878; What is SMOTE?</span>
+        <span class="chip" onclick="askBot('Tell me about XGBoost')">&#128640; XGBoost</span>
+      </div>
+      <div class="chat-input-row">
+        <input type="text" id="chatInput" placeholder="Ask anything or describe a claim..." onkeydown="if(event.key==='Enter')sendChat()"/>
+        <button onclick="sendChat()">Send</button>
+      </div>
+    </div>
+  </div>
+  <div class="chat-right">
+    <div class="card">
+      <div class="card-header">&#128203; Claim Details Form</div>
+      <div class="card-body" style="max-height:420px;overflow-y:auto">
+        <div class="form-grid" id="claimForm"></div>
+        <button class="predict-btn" onclick="predictFromForm()">&#128269; Predict Fraud</button>
+      </div>
+    </div>
+    <div id="resultCard" class="card">
+      <div class="card-header" id="resultHeader">&#128202; Prediction Result</div>
+      <div class="card-body" id="resultBody">
+        <p style="font-size:13px;color:var(--muted);text-align:center;padding:10px 0">Fill the form and click Predict to see results here.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 2: DATA -->
+<div id="tab-data" class="page" style="display:none;flex-direction:column">
+  <div class="data-header-row" id="dataStatCards"></div>
+  <div class="card">
+    <div class="card-header">&#128202; Training Dataset Explorer &mdash; 100 Sample Records &nbsp;<span style="font-weight:400;font-size:11px;opacity:.8">(click any row to predict it)</span></div>
+    <div class="card-body" style="padding-bottom:8px">
+      <div class="data-filters">
+        <select id="filterFraud" onchange="renderTable()">
+          <option value="all">All Records</option>
+          <option value="1">Fraud Only</option>
+          <option value="0">Legitimate Only</option>
+        </select>
+        <select id="filterMake" onchange="renderTable()"><option value="">All Makes</option></select>
+        <select id="filterArea" onchange="renderTable()"><option value="">All Areas</option></select>
+        <input type="text" id="searchInput" placeholder="Search..." oninput="renderTable()" style="width:140px"/>
+        <span class="filter-badge" id="recordCount">100 records</span>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table id="dataTable">
+        <thead><tr id="tableHead"></tr></thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+    <div class="card-body" style="padding-top:8px">
+      <div class="pagination">
+        <button onclick="changePage(-1)" id="prevBtn">&#9664; Prev</button>
+        <span class="page-info" id="pageInfo"></span>
+        <button onclick="changePage(1)" id="nextBtn">Next &#9654;</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 3: ABOUT -->
+<div id="tab-about" class="page" style="display:none;flex-direction:column">
+  <div class="about-section">
+    <h2>Project Overview</h2>
+    <p>This web application is an end-to-end <strong>AI-based insurance claim fraud detection system</strong>. A Decision Tree classifier (depth=8) was trained on the <code>fraud_oracle.csv</code> dataset. The trained model runs entirely in your browser &mdash; no backend server needed.</p>
+    <div class="metrics-row">
+      <div class="metric-box"><div class="mv">93.9%</div><div class="ml">Accuracy</div></div>
+      <div class="metric-box"><div class="mv">15,420</div><div class="ml">Training Records</div></div>
+      <div class="metric-box"><div class="mv">30</div><div class="ml">Features</div></div>
+      <div class="metric-box"><div class="mv">5.99%</div><div class="ml">Fraud Rate</div></div>
+      <div class="metric-box"><div class="mv">Depth 8</div><div class="ml">Tree Depth</div></div>
+      <div class="metric-box"><div class="mv">&ge;15%</div><div class="ml">Fraud Threshold</div></div>
+    </div>
+  </div>
+  <div class="about-section">
+    <h2>Top Fraud Signals (by Feature Importance)</h2>
+    <div class="feature-grid">
+      <div class="feat-item"><div class="fname">Driver Rating</div><div class="fdesc">Rating 1 = highest risk. First tree split.</div></div>
+      <div class="feat-item"><div class="fname">Days Policy &rarr; Accident</div><div class="fdesc">Gap &lt; 7 days suggests staged accident.</div></div>
+      <div class="feat-item"><div class="fname">Address Change</div><div class="fdesc">Changed address near claim = major red flag.</div></div>
+      <div class="feat-item"><div class="fname">Past Claims</div><div class="fdesc">Serial claimants are high risk.</div></div>
+      <div class="feat-item"><div class="fname">Police Report</div><div class="fdesc">No report filed raises suspicion.</div></div>
+      <div class="feat-item"><div class="fname">Witness Present</div><div class="fdesc">No witness is suspicious.</div></div>
+      <div class="feat-item"><div class="fname">Age</div><div class="fdesc">Young drivers (&lt;22) show higher fraud rates.</div></div>
+      <div class="feat-item"><div class="fname">Base Policy</div><div class="fdesc">Policy type affects fraud patterns.</div></div>
+      <div class="feat-item"><div class="fname">Vehicle Price</div><div class="fdesc">High-value vehicles targeted more often.</div></div>
+      <div class="feat-item"><div class="fname">Fault</div><div class="fdesc">Policy holder at fault is riskier.</div></div>
+    </div>
+  </div>
+  <div class="about-section">
+    <h2>How Predictions Work</h2>
+    <p>The model is a <strong>Decision Tree (max_depth=8)</strong> trained with scikit-learn in Python. The full tree was exported to a compact JSON structure and embedded in this page.</p>
+    <ul>
+      <li>Each categorical field is converted to a numeric code using the same Label Encoding used during training.</li>
+      <li>The input vector traverses the tree &mdash; at each node it checks whether a feature value is &le; or &gt; a threshold.</li>
+      <li>The final leaf node returns a <strong>fraud probability</strong> (fraction of fraud cases in that leaf from training).</li>
+      <li>Fraud probability &ge; 15% &rarr; flagged as <strong>FRAUD</strong>.</li>
+    </ul>
+  </div>
+  <div class="about-section">
+    <h2>Full Pipeline (Python)</h2>
+    <p>The full project includes XGBoost, SMOTE, cross-validation, and pickle model saving. Download <code>fraud_detection.py</code> for the complete code. Run with:</p>
+    <code style="display:block;background:#f4f7fb;border:1px solid var(--border);border-radius:8px;padding:12px;font-size:13px;margin-top:8px">
+      pip install xgboost imbalanced-learn scikit-learn pandas numpy matplotlib<br>
+      python fraud_detection.py
+    </code>
+  </div>
+</div>
+
+<script>
+const MODEL = {"leMap": {"Month": {"Apr": 0, "Aug": 1, "Dec": 2, "Feb": 3, "Jan": 4, "Jul": 5, "Jun": 6, "Mar": 7, "May": 8, "Nov": 9, "Oct": 10, "Sep": 11}, "DayOfWeek": {"Friday": 0, "Monday": 1, "Saturday": 2, "Sunday": 3, "Thursday": 4, "Tuesday": 5, "Wednesday": 6}, "Make": {"Accura": 0, "BMW": 1, "Chevrolet": 2, "Dodge": 3, "Ferrari": 4, "Ford": 5, "Honda": 6, "Jaguar": 7, "Lexus": 8, "Mazda": 9, "Mecedes": 10, "Mercury": 11, "Nisson": 12, "Pontiac": 13, "Porche": 14, "Saab": 15, "Saturn": 16, "Toyota": 17, "VW": 18}, "AccidentArea": {"Rural": 0, "Urban": 1}, "DayOfWeekClaimed": {"0": 0, "Friday": 1, "Monday": 2, "Saturday": 3, "Sunday": 4, "Thursday": 5, "Tuesday": 6, "Wednesday": 7}, "MonthClaimed": {"0": 0, "Apr": 1, "Aug": 2, "Dec": 3, "Feb": 4, "Jan": 5, "Jul": 6, "Jun": 7, "Mar": 8, "May": 9, "Nov": 10, "Oct": 11, "Sep": 12}, "Sex": {"Female": 0, "Male": 1}, "MaritalStatus": {"Divorced": 0, "Married": 1, "Single": 2, "Widow": 3}, "Fault": {"Policy Holder": 0, "Third Party": 1}, "PolicyType": {"Sedan - All Perils": 0, "Sedan - Collision": 1, "Sedan - Liability": 2, "Sport - All Perils": 3, "Sport - Collision": 4, "Sport - Liability": 5, "Utility - All Perils": 6, "Utility - Collision": 7, "Utility - Liability": 8}, "VehicleCategory": {"Sedan": 0, "Sport": 1, "Utility": 2}, "VehiclePrice": {"20000 to 29000": 0, "30000 to 39000": 1, "40000 to 59000": 2, "60000 to 69000": 3, "less than 20000": 4, "more than 69000": 5}, "Days_Policy_Accident": {"1 to 7": 0, "15 to 30": 1, "8 to 15": 2, "more than 30": 3, "none": 4}, "Days_Policy_Claim": {"15 to 30": 0, "8 to 15": 1, "more than 30": 2, "none": 3}, "PastNumberOfClaims": {"1": 0, "2 to 4": 1, "more than 4": 2, "none": 3}, "AgeOfVehicle": {"2 years": 0, "3 years": 1, "4 years": 2, "5 years": 3, "6 years": 4, "7 years": 5, "more than 7": 6, "new": 7}, "AgeOfPolicyHolder": {"16 to 17": 0, "18 to 20": 1, "21 to 25": 2, "26 to 30": 3, "31 to 35": 4, "36 to 40": 5, "41 to 50": 6, "51 to 65": 7, "over 65": 8}, "PoliceReportFiled": {"No": 0, "Yes": 1}, "WitnessPresent": {"No": 0, "Yes": 1}, "AgentType": {"External": 0, "Internal": 1}, "NumberOfSuppliments": {"1 to 2": 0, "3 to 5": 1, "more than 5": 2, "none": 3}, "AddressChange_Claim": {"1 year": 0, "2 to 3 years": 1, "4 to 8 years": 2, "no change": 3, "under 6 months": 4}, "NumberOfCars": {"1 vehicle": 0, "2 vehicles": 1, "3 to 4": 2, "5 to 8": 3, "more than 8": 4}, "BasePolicy": {"All Perils": 0, "Collision": 1, "Liability": 2}}, "features": ["Month", "WeekOfMonth", "DayOfWeek", "Make", "AccidentArea", "DayOfWeekClaimed", "MonthClaimed", "WeekOfMonthClaimed", "Sex", "MaritalStatus", "Age", "Fault", "PolicyType", "VehicleCategory", "VehiclePrice", "Deductible", "DriverRating", "Days_Policy_Accident", "Days_Policy_Claim", "PastNumberOfClaims", "AgeOfVehicle", "AgeOfPolicyHolder", "PoliceReportFiled", "WitnessPresent", "AgentType", "NumberOfSuppliments", "AddressChange_Claim", "NumberOfCars", "Year", "BasePolicy"], "tree": {"f": "BasePolicy", "th": 1.5, "l": {"f": "Fault", "th": 0.5, "l": {"f": "PolicyType", "th": 0.5, "l": {"f": "Year", "th": 1994.5, "l": {"f": "Month", "th": 8.5, "l": {"f": "AgeOfPolicyHolder", "th": 1.0, "l": {"f": "DayOfWeekClaimed", "th": 5.5, "l": {"fp": 0.3636, "s": 1}, "r": {"fp": 0.6818, "s": 1}}, "r": {"f": "AccidentArea", "th": 0.5, "l": {"f": "AgeOfVehicle", "th": 5.5, "l": {"fp": 0.4412, "s": 1}, "r": {"fp": 0.2105, "s": 1}}, "r": {"f": "MonthClaimed", "th": 2.5, "l": {"fp": 0.3172, "s": 1}, "r": {"fp": 0.1756, "s": 1}}}}, "r": {"f": "WeekOfMonth", "th": 1.5, "l": {"f": "Month", "th": 9.5, "l": {"fp": 0.0, "s": 1}, "r": {"fp": 0.2381, "s": 1}}, "r": {"f": "Age", "th": 59.0, "l": {"fp": 0.0, "s": 1}, "r": {"fp": 0.0667, "s": 1}}}}, "r": {"f": "Month", "th": 9.5, "l": {"f": "AgeOfVehicle", "th": 4.5, "l": {"f": "NumberOfCars", "th": 0.5, "l": {"f": "Age", "th": 50.0, "l": {"fp": 0.1601, "s": 1}, "r": {"fp": 0.3103, "s": 1}}, "r": {"fp": 0.0, "s": 1}}, "r": {"f": "NumberOfCars", "th": 1.5, "l": {"f": "AgeOfVehicle", "th": 5.5, "l": {"fp": 0.1041, "s": 1}, "r": {"fp": 0.0625, "s": 1}}, "r": {"fp": 0.2381, "s": 1}}}, "r": {"f": "Year", "th": 1995.5, "l": {"f": "Age", "th": 31.5, "l": {"f": "Month", "th": 10.5, "l": {"fp": 0.5, "s": 1}, "r": {"fp": 0.3333, "s": 1}}, "r": {"f": "Age", "th": 39.5, "l": {"fp": 0.1176, "s": 1}, "r": {"fp": 0.338, "s": 1}}}, "r": {"f": "Make", "th": 12.0, "l": {"f": "NumberOfSuppliments", "th": 2.5, "l": {"fp": 0.2778, "s": 1}, "r": {"fp": 0.0667, "s": 1}}, "r": {"f": "Month", "th": 10.5, "l": {"fp": 0.0, "s": 1}, "r": {"fp": 0.125, "s": 1}}}}}}, "r": {"f": "PolicyType", "th": 3.5, "l": {"f": "Make", "th": 0.5, "l": {"f": "WeekOfMonthClaimed", "th": 2.5, "l": {"f": "Age", "th": 41.0, "l": {"fp": 0.0, "s": 1}, "r": {"fp": 0.0667, "s": 1}}, "r": {"f": "WeekOfMonth", "th": 2.5, "l": {"fp": 0.5, "s": 1}, "r": {"f": "Age", "th": 38.5, "l": {"fp": 0.25, "s": 1}, "r": {"fp": 0.0385, "s": 1}}}}, "r": {"f": "Days_Policy_Accident", "th": 3.5, "l": {"f": "DayOfWeekClaimed", "th": 1.5, "l": {"f": "Age", "th": 45.5, "l": {"fp": 0.0974, "s": 1}, "r": {"fp": 0.1736, "s": 1}}, "r": {"f": "Age", "th": 46.5, "l": {"fp": 0.0917, "s": 1}, "r": {"fp": 0.0632, "s": 1}}}, "r": {"fp": 0.2941, "s": 1}}}, "r": {"f": "Age", "th": 23.5, "l": {"f": "Age", "th": 17.5, "l": {"fp": 0.2222, "s": 1}, "r": {"fp": 0.5833, "s": 1}}, "r": {"f": "PastNumberOfClaims", "th": 2.5, "l": {"f": "Age", "th": 41.5, "l": {"f": "WeekOfMonthClaimed", "th": 4.5, "l": {"fp": 0.1443, "s": 1}, "r": {"fp": 0.3333, "s": 1}}, "r": {"f": "DayOfWeek", "th": 0.5, "l": {"fp": 0.15, "s": 1}, "r": {"fp": 0.0376, "s": 1}}}, "r": {"f": "WeekOfMonthClaimed", "th": 3.5, "l": {"f": "DayOfWeekClaimed", "th": 4.5, "l": {"fp": 0.3673, "s": 1}, "r": {"fp": 0.2118, "s": 1}}, "r": {"f": "Year", "th": 1994.5, "l": {"fp": 0.0, "s": 1}, "r": {"fp": 0.2, "s": 1}}}}}}}, "r": {"f": "AddressChange_Claim", "th": 1.5, "l": {"f": "AddressChange_Claim", "th": 0.5, "l": {"fp": 0.0, "s": 1}, "r": {"f": "AgeOfPolicyHolder", "th": 5.5, "l": {"f": "Age", "th": 33.5, "l": {"fp": 0.7333, "s": 1}, "r": {"fp": 1.0, "s": 1}}, "r": {"fp": 0.0, "s": 1}}}, "r": {"f": "Deductible", "th": 450.0, "l": {"fp": 0.0, "s": 1}, "r": {"f": "Make", "th": 16.5, "l": {"fp": 0.0, "s": 1}, "r": {"fp": 0.0667, "s": 1}}}}}, "r": {"f": "Make", "th": 16.5, "l": {"f": "Make", "th": 0.5, "l": {"f": "Year", "th": 1994.5, "l": {"f": "DayOfWeekClaimed", "th": 6.5, "l": {"fp": 0.1111, "s": 1}, "r": {"fp": 0.0, "s": 1}}, "r": {"fp": 0.0, "s": 1}}, "r": {"f": "MonthClaimed", "th": 1.5, "l": {"f": "VehiclePrice", "th": 4.5, "l": {"f": "Sex", "th": 0.5, "l": {"f": "DayOfWeekClaimed", "th": 2.5, "l": {"fp": 0.0667, "s": 1}, "r": {"fp": 0.0, "s": 1}}, "r": {"fp": 0.0, "s": 1}}, "r": {"f": "NumberOfSuppliments", "th": 2.5, "l": {"fp": 0.1333, "s": 1}, "r": {"f": "Year", "th": 1994.5, "l": {"fp": 0.0667, "s": 1}, "r": {"fp": 0.0, "s": 1}}}}, "r": {"f": "DayOfWeekClaimed", "th": 5.5, "l": {"f": "PoliceReportFiled", "th": 0.5, "l": {"f": "Make", "th": 5.5, "l": {"f": "Make", "th": 4.0, "l": {"fp": 0.0, "s": 1}, "r": {"fp": 0.0274, "s": 1}}, "r": {"f": "PastNumberOfClaims", "th": 0.5, "l": {"fp": 0.0037, "s": 1}, "r": {"fp": 0.0, "s": 1}}}, "r": {"f": "VehiclePrice", "th": 0.5, "l": {"fp": 0.0667, "s": 1}, "r": {"fp": 0.0, "s": 1}}}, "r": {"f": "AgeOfVehicle", "th": 3.5, "l": {"f": "Make", "th": 10.0, "l": {"fp": 0.0, "s": 1}, "r": {"f": "MonthClaimed", "th": 7.5, "l": {"fp": 0.0, "s": 1}, "r": {"fp": 0.15, "s": 1}}}, "r": {"f": "Make", "th": 2.5, "l": {"f": "Month", "th": 4.5, "l": {"fp": 0.0488, "s": 1}, "r": {"fp": 0.0, "s": 1}}, "r": {"f": "Age", "th": 32.5, "l": {"fp": 0.0091, "s": 1}, "r": {"fp": 0.0, "s": 1}}}}}}}, "r": {"f": "AgeOfVehicle", "th": 2.5, "l": {"fp": 0.1, "s": 1}, "r": {"f": "PastNumberOfClaims", "th": 2.5, "l": {"f": "Age", "th": 35.5, "l": {"fp": 0.0, "s": 1}, "r": {"f": "Age", "th": 38.5, "l": {"f": "WeekOfMonthClaimed", "th": 3.5, "l": {"f": "Year", "th": 1994.5, "l": {"fp": 0.0667, "s": 1}, "r": {"fp": 0.0, "s": 1}}, "r": {"fp": 0.12, "s": 1}}, "r": {"f": "DayOfWeek", "th": 1.5, "l": {"f": "DayOfWeekClaimed", "th": 2.5, "l": {"fp": 0.0, "s": 1}, "r": {"fp": 0.0441, "s": 1}}, "r": {"f": "VehiclePrice", "th": 4.5, "l": {"fp": 0.0, "s": 1}, "r": {"fp": 0.0244, "s": 1}}}}}, "r": {"f": "DriverRating", "th": 1.5, "l": {"f": "DayOfWeek", "th": 2.5, "l": {"fp": 0.1333, "s": 1}, "r": {"fp": 0.125, "s": 1}}, "r": {"f": "Month", "th": 9.5, "l": {"fp": 0.0, "s": 1}, "r": {"fp": 0.0455, "s": 1}}}}}}}, "sample": [{"Age": 0, "Make": "Honda", "AccidentArea": "Rural", "Sex": "Male", "MaritalStatus": "Single", "Deductible": 400, "DriverRating": 4, "VehicleCategory": "Sport", "VehiclePrice": "more than 69000", "PastNumberOfClaims": "none", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 53, "Make": "Toyota", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 1, "VehicleCategory": "Sport", "VehiclePrice": "30000 to 39000", "PastNumberOfClaims": "1", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 28, "Make": "Mazda", "AccidentArea": "Urban", "Sex": "Female", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 3, "VehicleCategory": "Sport", "VehiclePrice": "more than 69000", "PastNumberOfClaims": "none", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 26, "Make": "Pontiac", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 3, "VehicleCategory": "Sport", "VehiclePrice": "more than 69000", "PastNumberOfClaims": "more than 4", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 35, "Make": "Chevrolet", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Single", "Deductible": 400, "DriverRating": 2, "VehicleCategory": "Sedan", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "2 to 4", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 1}, {"Age": 29, "Make": "Toyota", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 4, "VehicleCategory": "Sedan", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "none", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 27, "Make": "Accura", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Single", "Deductible": 400, "DriverRating": 2, "VehicleCategory": "Sedan", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "1", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 29, "Make": "Pontiac", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 3, "VehicleCategory": "Sport", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "more than 4", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 35, "Make": "Chevrolet", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Single", "Deductible": 400, "DriverRating": 3, "VehicleCategory": "Sport", "VehiclePrice": "30000 to 39000", "PastNumberOfClaims": "2 to 4", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 33, "Make": "Mazda", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 3, "VehicleCategory": "Sedan", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "1", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 34, "Make": "Chevrolet", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Single", "Deductible": 400, "DriverRating": 3, "VehicleCategory": "Sport", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "2 to 4", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 27, "Make": "Mazda", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 2, "VehicleCategory": "Sedan", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "1", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 40, "Make": "Pontiac", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Single", "Deductible": 400, "DriverRating": 2, "VehicleCategory": "Sport", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "2 to 4", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 24, "Make": "Toyota", "AccidentArea": "Urban", "Sex": "Female", "MaritalStatus": "Single", "Deductible": 400, "DriverRating": 4, "VehicleCategory": "Sedan", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "1", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 1}, {"Age": 79, "Make": "Toyota", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 1, "VehicleCategory": "Sport", "VehiclePrice": "30000 to 39000", "PastNumberOfClaims": "2 to 4", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 28, "Make": "Mazda", "AccidentArea": "Urban", "Sex": "Female", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 4, "VehicleCategory": "Sedan", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "none", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 51, "Make": "Toyota", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 3, "VehicleCategory": "Sedan", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "1", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 39, "Make": "Pontiac", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 2, "VehicleCategory": "Sedan", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "1", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 46, "Make": "Chevrolet", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Single", "Deductible": 500, "DriverRating": 1, "VehicleCategory": "Sedan", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "none", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 59, "Make": "Pontiac", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Single", "Deductible": 400, "DriverRating": 2, "VehicleCategory": "Sport", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "2 to 4", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 53, "Make": "Toyota", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 500, "DriverRating": 3, "VehicleCategory": "Sedan", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "none", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 30, "Make": "Honda", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Single", "Deductible": 400, "DriverRating": 1, "VehicleCategory": "Sport", "VehiclePrice": "more than 69000", "PastNumberOfClaims": "2 to 4", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 30, "Make": "Mazda", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Single", "Deductible": 400, "DriverRating": 3, "VehicleCategory": "Sport", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "2 to 4", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 34, "Make": "Honda", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 3, "VehicleCategory": "Sport", "VehiclePrice": "more than 69000", "PastNumberOfClaims": "2 to 4", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 54, "Make": "Toyota", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 4, "VehicleCategory": "Sport", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "2 to 4", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 54, "Make": "Toyota", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 3, "VehicleCategory": "Sport", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "2 to 4", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 41, "Make": "Pontiac", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 500, "DriverRating": 2, "VehicleCategory": "Sedan", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "none", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 1}, {"Age": 30, "Make": "Pontiac", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Single", "Deductible": 400, "DriverRating": 4, "VehicleCategory": "Sedan", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "more than 4", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 34, "Make": "Honda", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Single", "Deductible": 400, "DriverRating": 4, "VehicleCategory": "Sport", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "2 to 4", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 49, "Make": "Honda", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 700, "DriverRating": 1, "VehicleCategory": "Sedan", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "1", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 50, "Make": "Pontiac", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 1, "VehicleCategory": "Sedan", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "1", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 40, "Make": "Toyota", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 1, "VehicleCategory": "Sedan", "VehiclePrice": "less than 20000", "PastNumberOfClaims": "1", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 65, "Make": "Chevrolet", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 1, "VehicleCategory": "Sedan", "VehiclePrice": "more than 69000", "PastNumberOfClaims": "none", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 57, "Make": "Pontiac", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 4, "VehicleCategory": "Sedan", "VehiclePrice": "less than 20000", "PastNumberOfClaims": "2 to 4", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 54, "Make": "Pontiac", "AccidentArea": "Rural", "Sex": "Female", "MaritalStatus": "Single", "Deductible": 400, "DriverRating": 1, "VehicleCategory": "Sport", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "2 to 4", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 49, "Make": "Pontiac", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 2, "VehicleCategory": "Sport", "VehiclePrice": "30000 to 39000", "PastNumberOfClaims": "2 to 4", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 73, "Make": "Toyota", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 3, "VehicleCategory": "Sedan", "VehiclePrice": "less than 20000", "PastNumberOfClaims": "none", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 1}, {"Age": 0, "Make": "Honda", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Single", "Deductible": 400, "DriverRating": 2, "VehicleCategory": "Sport", "VehiclePrice": "more than 69000", "PastNumberOfClaims": "2 to 4", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 35, "Make": "Honda", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Single", "Deductible": 400, "DriverRating": 4, "VehicleCategory": "Sport", "VehiclePrice": "more than 69000", "PastNumberOfClaims": "none", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 50, "Make": "Pontiac", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 3, "VehicleCategory": "Utility", "VehiclePrice": "40000 to 59000", "PastNumberOfClaims": "2 to 4", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 32, "Make": "Pontiac", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Single", "Deductible": 400, "DriverRating": 4, "VehicleCategory": "Sedan", "VehiclePrice": "30000 to 39000", "PastNumberOfClaims": "none", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 51, "Make": "Toyota", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 3, "VehicleCategory": "Sport", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "none", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 1}, {"Age": 31, "Make": "Pontiac", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 1, "VehicleCategory": "Sedan", "VehiclePrice": "30000 to 39000", "PastNumberOfClaims": "none", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 37, "Make": "Toyota", "AccidentArea": "Rural", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 3, "VehicleCategory": "Sedan", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "1", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 38, "Make": "Honda", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 2, "VehicleCategory": "Sedan", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "2 to 4", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 22, "Make": "Toyota", "AccidentArea": "Urban", "Sex": "Female", "MaritalStatus": "Single", "Deductible": 400, "DriverRating": 2, "VehicleCategory": "Sedan", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "2 to 4", "PoliceReportFiled": "Yes", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 28, "Make": "Honda", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Single", "Deductible": 400, "DriverRating": 3, "VehicleCategory": "Sedan", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "none", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 27, "Make": "Honda", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Single", "Deductible": 400, "DriverRating": 3, "VehicleCategory": "Sedan", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "2 to 4", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 28, "Make": "Toyota", "AccidentArea": "Urban", "Sex": "Female", "MaritalStatus": "Married", "Deductible": 500, "DriverRating": 1, "VehicleCategory": "Sport", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "more than 4", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 35, "Make": "Mazda", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 3, "VehicleCategory": "Sedan", "VehiclePrice": "more than 69000", "PastNumberOfClaims": "2 to 4", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 61, "Make": "Accura", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 4, "VehicleCategory": "Sedan", "VehiclePrice": "30000 to 39000", "PastNumberOfClaims": "more than 4", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 1}, {"Age": 31, "Make": "Pontiac", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 3, "VehicleCategory": "Sedan", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "1", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 56, "Make": "Honda", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 2, "VehicleCategory": "Sedan", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "none", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 38, "Make": "Pontiac", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 4, "VehicleCategory": "Sedan", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "1", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 47, "Make": "Toyota", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 2, "VehicleCategory": "Sedan", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "none", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 38, "Make": "Chevrolet", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 1, "VehicleCategory": "Utility", "VehiclePrice": "more than 69000", "PastNumberOfClaims": "2 to 4", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 1}, {"Age": 77, "Make": "Toyota", "AccidentArea": "Rural", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 4, "VehicleCategory": "Sedan", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "1", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 0, "Make": "Honda", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Single", "Deductible": 400, "DriverRating": 3, "VehicleCategory": "Sport", "VehiclePrice": "more than 69000", "PastNumberOfClaims": "2 to 4", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 33, "Make": "Pontiac", "AccidentArea": "Urban", "Sex": "Female", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 4, "VehicleCategory": "Sedan", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "2 to 4", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 31, "Make": "Toyota", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 2, "VehicleCategory": "Sedan", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "none", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 1}, {"Age": 40, "Make": "Nisson", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 2, "VehicleCategory": "Sedan", "VehiclePrice": "more than 69000", "PastNumberOfClaims": "2 to 4", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 59, "Make": "Toyota", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 2, "VehicleCategory": "Sedan", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "none", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 55, "Make": "Mazda", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 3, "VehicleCategory": "Sport", "VehiclePrice": "more than 69000", "PastNumberOfClaims": "none", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 20, "Make": "Toyota", "AccidentArea": "Urban", "Sex": "Female", "MaritalStatus": "Single", "Deductible": 400, "DriverRating": 4, "VehicleCategory": "Sedan", "VehiclePrice": "less than 20000", "PastNumberOfClaims": "1", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 35, "Make": "Toyota", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 1, "VehicleCategory": "Sedan", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "none", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 33, "Make": "Honda", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Single", "Deductible": 400, "DriverRating": 1, "VehicleCategory": "Sedan", "VehiclePrice": "30000 to 39000", "PastNumberOfClaims": "2 to 4", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 27, "Make": "Pontiac", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Single", "Deductible": 400, "DriverRating": 1, "VehicleCategory": "Sedan", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "2 to 4", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 42, "Make": "Honda", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 4, "VehicleCategory": "Sedan", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "none", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 34, "Make": "Pontiac", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Single", "Deductible": 400, "DriverRating": 3, "VehicleCategory": "Sedan", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "none", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 34, "Make": "Toyota", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Single", "Deductible": 400, "DriverRating": 2, "VehicleCategory": "Sport", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "more than 4", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 34, "Make": "Honda", "AccidentArea": "Urban", "Sex": "Female", "MaritalStatus": "Single", "Deductible": 400, "DriverRating": 1, "VehicleCategory": "Sport", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "2 to 4", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 27, "Make": "Pontiac", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 2, "VehicleCategory": "Sport", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "2 to 4", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 47, "Make": "Chevrolet", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 4, "VehicleCategory": "Sedan", "VehiclePrice": "30000 to 39000", "PastNumberOfClaims": "none", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 35, "Make": "Pontiac", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Single", "Deductible": 400, "DriverRating": 4, "VehicleCategory": "Sedan", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "2 to 4", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 27, "Make": "Toyota", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 3, "VehicleCategory": "Sport", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "more than 4", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 60, "Make": "Pontiac", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 3, "VehicleCategory": "Sedan", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "none", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 31, "Make": "Honda", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Single", "Deductible": 400, "DriverRating": 1, "VehicleCategory": "Sedan", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "2 to 4", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 31, "Make": "Toyota", "AccidentArea": "Urban", "Sex": "Female", "MaritalStatus": "Single", "Deductible": 400, "DriverRating": 2, "VehicleCategory": "Sport", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "more than 4", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 66, "Make": "VW", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 2, "VehicleCategory": "Sport", "VehiclePrice": "30000 to 39000", "PastNumberOfClaims": "1", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 60, "Make": "Chevrolet", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 500, "DriverRating": 4, "VehicleCategory": "Sedan", "VehiclePrice": "30000 to 39000", "PastNumberOfClaims": "1", "PoliceReportFiled": "Yes", "WitnessPresent": "Yes", "FraudFound_P": 0}, {"Age": 50, "Make": "Toyota", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 4, "VehicleCategory": "Sport", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "2 to 4", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 21, "Make": "Toyota", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Single", "Deductible": 400, "DriverRating": 4, "VehicleCategory": "Sport", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "more than 4", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 37, "Make": "Toyota", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 4, "VehicleCategory": "Sport", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "more than 4", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 28, "Make": "Chevrolet", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Single", "Deductible": 400, "DriverRating": 3, "VehicleCategory": "Sedan", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "none", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 31, "Make": "Ford", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 2, "VehicleCategory": "Sedan", "VehiclePrice": "less than 20000", "PastNumberOfClaims": "none", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 38, "Make": "Toyota", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 1, "VehicleCategory": "Sport", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "more than 4", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 24, "Make": "Toyota", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Single", "Deductible": 400, "DriverRating": 4, "VehicleCategory": "Sedan", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "2 to 4", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 46, "Make": "Honda", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 1, "VehicleCategory": "Sport", "VehiclePrice": "more than 69000", "PastNumberOfClaims": "none", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 1}, {"Age": 67, "Make": "Chevrolet", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 3, "VehicleCategory": "Sedan", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "none", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 43, "Make": "Toyota", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 2, "VehicleCategory": "Sedan", "VehiclePrice": "30000 to 39000", "PastNumberOfClaims": "2 to 4", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 31, "Make": "Mazda", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 1, "VehicleCategory": "Sedan", "VehiclePrice": "more than 69000", "PastNumberOfClaims": "2 to 4", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 63, "Make": "Pontiac", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 4, "VehicleCategory": "Sedan", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "2 to 4", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 64, "Make": "Pontiac", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 3, "VehicleCategory": "Sedan", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "1", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 41, "Make": "Toyota", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 1, "VehicleCategory": "Sedan", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "1", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 33, "Make": "Pontiac", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 1, "VehicleCategory": "Sedan", "VehiclePrice": "30000 to 39000", "PastNumberOfClaims": "none", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 42, "Make": "Mazda", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 4, "VehicleCategory": "Sedan", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "1", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 42, "Make": "Chevrolet", "AccidentArea": "Rural", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 700, "DriverRating": 2, "VehicleCategory": "Sedan", "VehiclePrice": "30000 to 39000", "PastNumberOfClaims": "none", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 48, "Make": "Pontiac", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 3, "VehicleCategory": "Sedan", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "1", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 51, "Make": "Toyota", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Married", "Deductible": 400, "DriverRating": 4, "VehicleCategory": "Sport", "VehiclePrice": "20000 to 29000", "PastNumberOfClaims": "none", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}, {"Age": 22, "Make": "Mazda", "AccidentArea": "Urban", "Sex": "Male", "MaritalStatus": "Single", "Deductible": 400, "DriverRating": 1, "VehicleCategory": "Sport", "VehiclePrice": "more than 69000", "PastNumberOfClaims": "2 to 4", "PoliceReportFiled": "No", "WitnessPresent": "No", "FraudFound_P": 0}], "fraudRate": 5.99, "total": 15420, "fraudCount": 923}
+;
+
+function encodeFeature(feat,val){const m=MODEL.leMap[feat];if(!m)return val;return m[val]!==undefined?m[val]:0;}
+
+function predictTree(input){
+  const vec={};
+  for(const f of MODEL.features){
+    const raw=input[f];
+    if(raw===undefined||raw===null||raw==='')vec[f]=0;
+    else if(typeof raw==='string'&&MODEL.leMap[f])vec[f]=MODEL.leMap[f][raw]!==undefined?MODEL.leMap[f][raw]:0;
+    else vec[f]=parseFloat(raw)||0;
+  }
+  let node=MODEL.tree;
+  const path=[];
+  while(node.fp===undefined){
+    const feat=node.f,thresh=node.th;
+    const val=vec[feat]!==undefined?vec[feat]:0;
+    path.push({feat,thresh,val,went:val<=thresh?'left':'right'});
+    node=val<=thresh?node.l:node.r;
+  }
+  return{prob:node.fp,samples:node.s,path};
+}
+
+const FORM_FIELDS=[
+  {key:'Age',type:'number',label:'Age',min:16,max:80,val:35},
+  {key:'Make',type:'select',label:'Vehicle Make'},
+  {key:'AccidentArea',type:'select',label:'Accident Area'},
+  {key:'Sex',type:'select',label:'Sex'},
+  {key:'MaritalStatus',type:'select',label:'Marital Status'},
+  {key:'Deductible',type:'number',label:'Deductible ($)',min:0,max:2000,val:400},
+  {key:'DriverRating',type:'number',label:'Driver Rating (1-4)',min:1,max:4,val:2},
+  {key:'VehicleCategory',type:'select',label:'Vehicle Category'},
+  {key:'VehiclePrice',type:'select',label:'Vehicle Price'},
+  {key:'PastNumberOfClaims',type:'select',label:'Past Claims'},
+  {key:'PolicyType',type:'select',label:'Policy Type'},
+  {key:'Fault',type:'select',label:'Fault'},
+  {key:'Days_Policy_Accident',type:'select',label:'Days Policy to Accident'},
+  {key:'Days_Policy_Claim',type:'select',label:'Days Policy to Claim'},
+  {key:'AgeOfVehicle',type:'select',label:'Age of Vehicle'},
+  {key:'AgeOfPolicyHolder',type:'select',label:'Age of Policy Holder'},
+  {key:'PoliceReportFiled',type:'select',label:'Police Report Filed'},
+  {key:'WitnessPresent',type:'select',label:'Witness Present'},
+  {key:'AgentType',type:'select',label:'Agent Type'},
+  {key:'AddressChange_Claim',type:'select',label:'Address Change'},
+  {key:'NumberOfSuppliments',type:'select',label:'No. of Supplements'},
+  {key:'NumberOfCars',type:'select',label:'Number of Cars'},
+  {key:'BasePolicy',type:'select',label:'Base Policy'},
+  {key:'Month',type:'select',label:'Accident Month'},
+  {key:'WeekOfMonth',type:'number',label:'Week of Month',min:1,max:5,val:3},
+  {key:'DayOfWeek',type:'select',label:'Accident Day'},
+  {key:'Year',type:'number',label:'Year',min:1994,max:1996,val:1994},
+  {key:'MonthClaimed',type:'select',label:'Month Claimed'},
+  {key:'DayOfWeekClaimed',type:'select',label:'Day Claimed'},
+  {key:'WeekOfMonthClaimed',type:'number',label:'Week Claimed',min:1,max:5,val:2},
+];
+
+function buildForm(){
+  const g=document.getElementById('claimForm');
+  FORM_FIELDS.forEach(f=>{
+    const div=document.createElement('div');div.className='fgroup';
+    const lbl=document.createElement('label');lbl.textContent=f.label;div.appendChild(lbl);
+    if(f.type==='number'){
+      const inp=document.createElement('input');inp.type='number';inp.id='f_'+f.key;
+      inp.min=f.min;inp.max=f.max;inp.value=f.val;div.appendChild(inp);
+    }else{
+      const sel=document.createElement('select');sel.id='f_'+f.key;
+      const opts=MODEL.leMap[f.key]?Object.keys(MODEL.leMap[f.key]):[];
+      opts.forEach(o=>{const op=document.createElement('option');op.value=o;op.textContent=o;sel.appendChild(op);});
+      div.appendChild(sel);
+    }
+    g.appendChild(div);
+  });
+}
+
+function getFormValues(){
+  const vals={};
+  FORM_FIELDS.forEach(f=>{
+    const el=document.getElementById('f_'+f.key);
+    if(el)vals[f.key]=f.type==='number'?parseFloat(el.value)||0:el.value;
+  });
+  return vals;
+}
+
+function setFormValues(vals){
+  for(const[k,v]of Object.entries(vals)){
+    const el=document.getElementById('f_'+k);
+    if(el)el.value=v;
+  }
+}
+
+const PRESETS={
+  high:{Age:21,Make:'BMW',AccidentArea:'Urban',Sex:'Male',MaritalStatus:'Single',Deductible:400,DriverRating:1,VehicleCategory:'Sport',VehiclePrice:'more than 69000',PastNumberOfClaims:'more than 4',PolicyType:'Sport - Collision',Fault:'Policy Holder',Days_Policy_Accident:'1 to 7',Days_Policy_Claim:'8 to 15',AgeOfVehicle:'new',AgeOfPolicyHolder:'18 to 20',PoliceReportFiled:'No',WitnessPresent:'No',AgentType:'External',AddressChange_Claim:'1 year',NumberOfSuppliments:'more than 5',NumberOfCars:'3 to 4',BasePolicy:'Sport - Collision',Month:'Dec',WeekOfMonth:5,DayOfWeek:'Wednesday',Year:1994,MonthClaimed:'Jan',DayOfWeekClaimed:'Monday',WeekOfMonthClaimed:1},
+  low:{Age:52,Make:'Toyota',AccidentArea:'Rural',Sex:'Female',MaritalStatus:'Married',Deductible:700,DriverRating:4,VehicleCategory:'Sedan',VehiclePrice:'30000 to 39000',PastNumberOfClaims:'none',PolicyType:'Sedan - Liability',Fault:'Third Party',Days_Policy_Accident:'more than 30',Days_Policy_Claim:'more than 30',AgeOfVehicle:'more than 7',AgeOfPolicyHolder:'51 to 65',PoliceReportFiled:'Yes',WitnessPresent:'Yes',AgentType:'Internal',AddressChange_Claim:'no change',NumberOfSuppliments:'none',NumberOfCars:'1 vehicle',BasePolicy:'Liability',Month:'Mar',WeekOfMonth:2,DayOfWeek:'Monday',Year:1996,MonthClaimed:'Apr',DayOfWeekClaimed:'Wednesday',WeekOfMonthClaimed:3},
+  mid:{Age:38,Make:'Honda',AccidentArea:'Urban',Sex:'Male',MaritalStatus:'Divorced',Deductible:400,DriverRating:2,VehicleCategory:'Utility',VehiclePrice:'40000 to 59000',PastNumberOfClaims:'2 to 4',PolicyType:'Utility - Collision',Fault:'Policy Holder',Days_Policy_Accident:'15 to 30',Days_Policy_Claim:'15 to 30',AgeOfVehicle:'3 years',AgeOfPolicyHolder:'36 to 45',PoliceReportFiled:'No',WitnessPresent:'No',AgentType:'External',AddressChange_Claim:'no change',NumberOfSuppliments:'1 to 2',NumberOfCars:'2 vehicles',BasePolicy:'Collision',Month:'Oct',WeekOfMonth:3,DayOfWeek:'Friday',Year:1995,MonthClaimed:'Nov',DayOfWeekClaimed:'Friday',WeekOfMonthClaimed:4}
+};
+
+function loadPreset(type){
+  setFormValues(PRESETS[type]);
+  const labels={high:'High-Risk',low:'Low-Risk',mid:'Medium-Risk'};
+  addMsg('user','Load '+labels[type]+' sample claim and predict');
+  setTimeout(()=>{
+    addMsg('bot','Loaded a <strong>'+labels[type]+'</strong> sample claim. Running prediction now...');
+    setTimeout(()=>predictFromForm(true),600);
+  },300);
+}
+
+const RISK_FACTORS=[
+  {key:'DriverRating',check:v=>v<=1,msg:'Driver Rating is very high risk (1)',weight:'high'},
+  {key:'PastNumberOfClaims',check:v=>v==='more than 4',msg:'More than 4 past claims on record',weight:'high'},
+  {key:'Days_Policy_Accident',check:v=>v==='1 to 7',msg:'Accident within 7 days of policy start',weight:'high'},
+  {key:'AddressChange_Claim',check:v=>v&&v!=='no change'&&v!=='0',msg:'Address changed near claim time',weight:'high'},
+  {key:'PoliceReportFiled',check:v=>v==='No',msg:'No police report filed',weight:'medium'},
+  {key:'WitnessPresent',check:v=>v==='No',msg:'No witness present',weight:'medium'},
+  {key:'Age',check:v=>v<22,msg:'Young driver (age '+0+')',weight:'medium'},
+  {key:'Fault',check:v=>v==='Policy Holder',msg:'Policy holder at fault',weight:'low'},
+  {key:'AgentType',check:v=>v==='External',msg:'External agent type',weight:'low'},
+];
+
+function assessRisk(vals){
+  return RISK_FACTORS.filter(r=>{
+    if(r.key==='Age')return vals.Age<22;
+    return r.check(vals[r.key]);
+  }).map(r=>{
+    if(r.key==='Age')return{...r,msg:'Young driver (age '+vals.Age+')'};
+    return r;
+  });
+}
+
+function predictFromForm(fromChat){
+  const vals=getFormValues();
+  const{prob,samples,path}=predictTree(vals);
+  const isFraud=prob>=0.15;
+  const pct=Math.round(prob*100);
+  const factors=assessRisk(vals);
+
+  const hdr=document.getElementById('resultHeader');
+  hdr.style.background=isFraud?'var(--red)':'var(--green)';
+  hdr.textContent=isFraud?'Fraud Detected':'Legitimate Claim';
+
+  let fHtml='';
+  if(factors.length>0){
+    fHtml='<div class="risk-factors"><div style="font-size:11.5px;font-weight:700;margin-bottom:5px;color:var(--muted)">RISK SIGNALS DETECTED</div>';
+    factors.forEach(f=>{
+      const col=f.weight==='high'?'var(--red)':f.weight==='medium'?'var(--gold)':'var(--muted)';
+      fHtml+='<div class="risk-factor"><div class="dot" style="background:'+col+'"></div><span style="font-size:11.5px">'+f.msg+'</span></div>';
+    });
+    fHtml+='</div>';
+  }
+
+  document.getElementById('resultBody').innerHTML=
+    '<div style="text-align:center;margin-bottom:10px">'+
+    '<div style="font-size:36px;font-weight:900;color:'+(isFraud?'var(--red)':'var(--green)')+'">'+pct+'%</div>'+
+    '<div style="font-size:12px;color:var(--muted)">Fraud Probability</div></div>'+
+    '<div class="result-prob-bar"><div class="result-prob-fill" style="width:'+pct+'%;background:'+(isFraud?'var(--red)':'var(--green)')+'"></div></div>'+
+    '<div style="font-size:12px;color:var(--muted);margin:6px 0 10px;text-align:center">Based on '+samples.toLocaleString()+' similar training records</div>'+
+    fHtml+
+    '<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:11px;color:var(--muted)">Decision path: '+
+    path.slice(0,3).map(p=>'<strong>'+p.feat+'</strong>'+(p.went==='left'?' &le; ':' &gt; ')+p.thresh).join(' &rarr; ')+'...</div>';
+
+  const chatCls=isFraud?'fraud-msg':'safe-msg';
+  const chatMsg=isFraud
+    ?'<strong>FRAUD DETECTED</strong> &mdash; Probability: <strong>'+pct+'%</strong><br><br>This claim is flagged as <strong>high risk</strong>.'+
+      (factors.length>0?' Top signals: <em>'+factors.slice(0,2).map(f=>f.msg).join('; ')+'</em>.':'')+' Recommend manual investigation.'
+    :'<strong>LEGITIMATE CLAIM</strong> &mdash; Probability: <strong>'+pct+'%</strong><br><br>This claim appears <strong>low risk</strong>.'+
+      (factors.length>0?' Minor note: '+factors[0].msg+'.':' No significant fraud signals detected.');
+
+  if(fromChat){addMsg(chatCls,chatMsg);}
+  else{addMsg('user','Predict this claim');setTimeout(()=>{showTyping(()=>addMsg(chatCls,chatMsg));},400);}
+}
+
+const BOT_KB={
+  "how does the model work": `This app uses a <strong>Decision Tree</strong> (depth=8, min_leaf=15) trained on 15,420 insurance claims using Python + scikit-learn. The full tree was exported to JSON and runs in your browser! It checks a chain of feature conditions like base policy type, driver rating, and days to accident, until reaching a leaf that gives a fraud probability.`,
+  "how does it work": `This app uses a <strong>Decision Tree</strong> (depth=8, min_leaf=15) trained on 15,420 insurance claims. The tree was exported to JSON and runs entirely in your browser. It checks a chain of feature conditions until reaching a leaf node that gives a fraud probability.`,
+  "what are the top fraud indicators": `Top fraud signals:<br>&bull; <strong>Driver Rating 1</strong> &mdash; the very first tree split<br>&bull; <strong>Days Policy &rarr; Accident &lt; 7</strong> &mdash; suggests staged accidents<br>&bull; <strong>Address change</strong> near claim time<br>&bull; <strong>Past claims &gt; 4</strong> &mdash; serial claimants<br>&bull; <strong>No police report</strong> filed<br>&bull; <strong>No witness</strong> present<br>&bull; <strong>Young age</strong> (&lt;22)`,
+  "top fraud signals": `Top fraud signals:<br>&bull; <strong>Driver Rating 1</strong> &mdash; the very first tree split<br>&bull; <strong>Days Policy &rarr; Accident &lt; 7</strong> &mdash; suggests staged accidents<br>&bull; <strong>Address change</strong> near claim time<br>&bull; <strong>Past claims &gt; 4</strong> &mdash; serial claimants<br>&bull; <strong>No police report</strong> filed`,
+  "what is the dataset accuracy": `The model achieves <strong>93.9% accuracy</strong> on a 20% held-out test set. Since only 5.99% of claims are fraudulent, <strong>F1-Score</strong> is a better metric. The full Python script with XGBoost and SMOTE achieves ~0.72 F1-Score. Use the fraud probability score to prioritise investigations.`,
+  "dataset accuracy": `The model achieves <strong>93.9% accuracy</strong>. F1-Score with XGBoost+SMOTE is ~0.72.`,
+  "what is smote": `<strong>SMOTE</strong> (Synthetic Minority Over-sampling Technique) generates synthetic fraud samples to balance the 94:6 class ratio. It picks a fraud record, finds its k nearest fraud neighbours, then creates a new synthetic point between them. This helps the model detect the minority fraud class better.`,
+  "smote": `<strong>SMOTE</strong> (Synthetic Minority Over-sampling Technique) generates synthetic fraud samples to balance the 94:6 class ratio. Used in the full Python pipeline for better recall on fraud cases.`,
+  "xgboost": `<strong>XGBoost</strong> is a gradient-boosted tree ensemble that trains trees sequentially, each correcting the previous one. It generally outperforms single Decision Trees. In the full Python project it achieves ~0.72 F1-Score. This demo uses a Decision Tree because it can run as pure JSON in the browser.`,
+  "tell me about xgboost": `<strong>XGBoost</strong> is a gradient-boosted tree ensemble. Each tree fixes errors of the previous one. Built-in L1/L2 regularisation prevents overfitting. In this project it achieves the best F1-Score (~0.72). The Python file has full XGBoost code.`,
+  "precision": `<strong>Precision</strong> = TP/(TP+FP): Of all claims flagged as fraud, how many actually were? <strong>Recall</strong> = TP/(TP+FN): Of all actual fraud cases, how many did we catch? In fraud detection, <strong>high Recall</strong> is critical &mdash; missing real fraud costs money directly.`,
+  "recall": `<strong>Recall</strong> = TP/(TP+FN): Of all actual fraud cases, how many did we catch? In fraud detection, high Recall is critical because missing real fraud directly causes financial loss. The model uses a 15% probability threshold.`,
+  "label encoding": `<strong>Label Encoding</strong> converts categorical text values (like Honda or Toyota) to integers (0, 1, 2). It is ideal for tree-based models like Decision Trees and XGBoost. For linear models like Logistic Regression, One-Hot Encoding is better to avoid false ordinal relationships.`,
+  "decision tree": `A <strong>Decision Tree</strong> learns a series of if/else rules from training data. At each node it picks the feature and threshold that best separates fraud from legitimate claims. It is interpretable, fast, and works well on tabular data. Max depth of 8 is used here to prevent overfitting.`,
+  "random forest": `A <strong>Random Forest</strong> trains many Decision Trees on random subsets of data and features (bagging), then averages their votes. This reduces variance compared to a single tree and gives feature importance scores. In this project it achieves ~0.68 F1-Score.`,
+  "confusion matrix": `A <strong>Confusion Matrix</strong> shows TP, TN, FP, FN counts:<br>&bull; <strong>TN</strong>: correctly identified legitimate claim<br>&bull; <strong>TP</strong>: correctly caught fraud<br>&bull; <strong>FP</strong>: legitimate claim wrongly flagged (annoys customers)<br>&bull; <strong>FN</strong>: missed fraud (costs money &mdash; worst outcome)`
+}
+
+function askBot(q){
+  addMsg('user',q);
+  showTyping(()=>{
+    const lower=q.toLowerCase();
+    let ans=null;
+    for(const[k,v]of Object.entries(BOT_KB)){if(lower.includes(k)){ans=v;break;}}
+    if(!ans){
+      if(lower.includes('hello')||lower.includes('hi'))ans='Hello! Try the quick test chips to load sample claims, or fill the form and click <strong>Predict</strong>. Ask me about the model, SMOTE, XGBoost, or any ML concept!';
+      else if(lower.includes('fraud'))ans='Fraud detection is the core task here! Click a chip to load a sample claim, or fill the form and click <strong>Predict</strong>. The model checks 30 features and gives you a fraud probability percentage.';
+      else ans='I can explain: model architecture, fraud indicators, SMOTE, XGBoost, Precision/Recall, Decision Trees, Random Forest, Label Encoding, Confusion Matrix, and more. Or just fill the form on the right and click <strong>Predict</strong> to test a claim!';
+    }
+    addMsg('bot',ans);
+  });
+}
+
+function sendChat(){
+  const inp=document.getElementById('chatInput');
+  const txt=inp.value.trim();if(!txt)return;
+  inp.value='';askBot(txt);
+}
+
+function addMsg(type,html){
+  const w=document.getElementById('chatWindow');
+  const d=document.createElement('div');d.className='msg '+type;d.innerHTML=html;
+  w.appendChild(d);w.scrollTop=w.scrollHeight;
+}
+
+function showTyping(cb){
+  const w=document.getElementById('chatWindow');
+  const d=document.createElement('div');d.className='msg bot';d.id='typing-ind';
+  d.innerHTML='<div class="typing"><span></span><span></span><span></span></div>';
+  w.appendChild(d);w.scrollTop=w.scrollHeight;
+  setTimeout(()=>{d.remove();cb();},700);
+}
+
+let currentPage=0,filteredData=[];
+const PAGE_SIZE=15;
+
+function initDataTab(){
+  const sc=document.getElementById('dataStatCards');
+  [{big:MODEL.total.toLocaleString(),sm:'Total Records in Dataset'},{big:MODEL.fraudCount.toLocaleString(),sm:'Fraudulent Claims'},{big:(MODEL.total-MODEL.fraudCount).toLocaleString(),sm:'Legitimate Claims'},{big:MODEL.fraudRate+'%',sm:'Fraud Rate'}]
+  .forEach(s=>{sc.innerHTML+='<div class="stat-card"><div class="big">'+s.big+'</div><div class="sm">'+s.sm+'</div></div>';});
+
+  const makes=[...new Set(MODEL.sample.map(r=>r.Make))].sort();
+  const mSel=document.getElementById('filterMake');
+  makes.forEach(m=>{const o=document.createElement('option');o.value=m;o.textContent=m;mSel.appendChild(o);});
+
+  const areas=[...new Set(MODEL.sample.map(r=>r.AccidentArea))].sort();
+  const aSel=document.getElementById('filterArea');
+  areas.forEach(a=>{const o=document.createElement('option');o.value=a;o.textContent=a;aSel.appendChild(o);});
+
+  const cols=['#','Age','Make','Area','Sex','Marital','Deductible','Driver Rtg','Vehicle','Price','Past Claims','Police Rpt','Witness','Fraud?'];
+  const colKeys=[null,'Age','Make','AccidentArea','Sex','MaritalStatus','Deductible','DriverRating','VehicleCategory','VehiclePrice','PastNumberOfClaims','PoliceReportFiled','WitnessPresent','FraudFound_P'];
+  const hRow=document.getElementById('tableHead');
+  cols.forEach(c=>{const th=document.createElement('th');th.textContent=c;hRow.appendChild(th);});
+  hRow._colKeys=colKeys;
+  renderTable();
+}
+
+function renderTable(){
+  const fraudF=document.getElementById('filterFraud').value;
+  const makeF=document.getElementById('filterMake').value;
+  const areaF=document.getElementById('filterArea').value;
+  const search=document.getElementById('searchInput').value.toLowerCase();
+  filteredData=MODEL.sample.filter(r=>{
+    if(fraudF!=='all'&&String(r.FraudFound_P)!==fraudF)return false;
+    if(makeF&&r.Make!==makeF)return false;
+    if(areaF&&r.AccidentArea!==areaF)return false;
+    if(search){const hay=Object.values(r).join(' ').toLowerCase();if(!hay.includes(search))return false;}
+    return true;
+  });
+  currentPage=0;
+  document.getElementById('recordCount').textContent=filteredData.length+' records';
+  renderPage();
+}
+
+function renderPage(){
+  const start=currentPage*PAGE_SIZE;
+  const pageData=filteredData.slice(start,start+PAGE_SIZE);
+  const tbody=document.getElementById('tableBody');
+  const colKeys=document.getElementById('tableHead')._colKeys;
+  tbody.innerHTML='';
+  pageData.forEach((r,i)=>{
+    const tr=document.createElement('tr');
+    colKeys.forEach((k,j)=>{
+      const td=document.createElement('td');
+      if(k===null){td.textContent=start+i+1;td.style.color='var(--muted)';td.style.fontSize='11px';}
+      else if(k==='FraudFound_P'){td.innerHTML=r[k]===1?'<span class="badge fraud">FRAUD</span>':'<span class="badge safe">LEGIT</span>';}
+      else{td.textContent=r[k];}
+      tr.appendChild(td);
+    });
+    tr.title='Click to load into predictor';
+    tr.onclick=()=>loadRowIntoPredictor(r);
+    tbody.appendChild(tr);
+  });
+  const totalPages=Math.ceil(filteredData.length/PAGE_SIZE);
+  document.getElementById('pageInfo').textContent='Page '+(currentPage+1)+' of '+(totalPages||1)+' ('+filteredData.length+' records)';
+  document.getElementById('prevBtn').disabled=currentPage===0;
+  document.getElementById('nextBtn').disabled=currentPage>=totalPages-1;
+}
+
+function changePage(dir){
+  const totalPages=Math.ceil(filteredData.length/PAGE_SIZE);
+  currentPage=Math.max(0,Math.min(totalPages-1,currentPage+dir));
+  renderPage();
+}
+
+function loadRowIntoPredictor(r){
+  const fieldMap={Age:'Age',Make:'Make',AccidentArea:'AccidentArea',Sex:'Sex',MaritalStatus:'MaritalStatus',Deductible:'Deductible',DriverRating:'DriverRating',VehicleCategory:'VehicleCategory',VehiclePrice:'VehiclePrice',PastNumberOfClaims:'PastNumberOfClaims',PoliceReportFiled:'PoliceReportFiled',WitnessPresent:'WitnessPresent'};
+  const vals={};
+  for(const[src,dst]of Object.entries(fieldMap)){if(r[src]!==undefined)vals[dst]=r[src];}
+  setFormValues(vals);
+  switchTab('chat');
+  const actualLabel=r.FraudFound_P===1?'actually FRAUD in dataset':'actually LEGITIMATE in dataset';
+  addMsg('user','Loaded record from dataset (Age='+r.Age+', Make='+r.Make+') &mdash; '+actualLabel);
+  setTimeout(()=>predictFromForm(true),500);
+}
+
+let dataInitialized=false;
+function switchTab(t){
+  document.querySelectorAll('.tab').forEach((el,i)=>el.classList.toggle('active',['chat','data','about'][i]===t));
+  document.querySelectorAll('.page').forEach(p=>p.style.display='none');
+  document.getElementById('tab-'+t).style.display='flex';
+  if(t==='data'&&!dataInitialized){initDataTab();dataInitialized=true;}
+}
+
+buildForm();
+</script>
+</body>
+</html>

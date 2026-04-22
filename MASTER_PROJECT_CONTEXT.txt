@@ -1,0 +1,35 @@
+[SYSTEM PROMPT FOR FUTURE LLMS]
+'You are an expert technical writer. Use the following project context to generate [INSERT DESIRED OUTPUT HERE, e.g., Lab Report, GitHub README].'
+
+1. Project Overview & Architecture
+This project is an AI-based Auto Insurance Claim Fraud Detection System using a "Two Brains" architecture:
+- **Predictive Brain (Statistical ML):** Python-based Scikit-Learn and XGBoost/Random Forest models analyze historical tabular claim profiles to flag anomalies based on mathematical probability.
+- **Generative Brain (Analytical NLP):** A local Ollama Llama 3.2 (1B) LLM model performs offline natural language reasoning, allowing human investigators to chat with an AI assistant without exposing Private Information (PII) to cloud servers.
+- **Full-Stack Application:** 
+  - Backend: Node.js (Express & Mongoose).
+  - Frontend: React (Vite & React Router) web application.
+
+2. The Dataset & ML Pipeline
+The primary dataset is `fraud_oracle.csv`, containing 15,420 claim records with 33 features tracking the `FraudFound_P` target variable.
+Key implementation details in `fraud_detection.py`:
+- **Preprocessing:** Categorical variables processed with `LabelEncoder`. Features are normalized using `StandardScaler`.
+- **Handling Class Imbalance:** The heavily imbalanced fraud data (minority class) is balanced using SMOTE (Synthetic Minority Over-sampling Technique).
+- **Modeling:** Multiple classifiers were tested, including Logistic Regression, Decision Tree, Random Forest, and XGBoost. The ensemble methods provided the most robust results (approximate F1-Score of 0.72).
+- **Serialization:** The final feature bundle (StandardScaler, LabelEncoders, feature arrays) and the `xgb_model` are bundled and saved locally to `fraud_model.pkl` using the Pickle library.
+
+3. Backend & Security Implementation
+The server is built with Node.js (`server.js`) connected to MongoDB via Mongoose. The User schema (`models/User.js`) manages standard JWT-based authentication using `bcryptjs` hashing.
+- **Model Inference:** Rather than relying on rigid `child_process` execution of the Python script at runtime, the backend securely scores incoming real-time predictions via an aggressively optimized `predictTree` algorithm utilizing an exported `model.js` JSON representation of the decision tree.
+- **Local LLM Integration & Security Hardening:** The API `POST /api/chat` route rigorously protects the Llama 3.2 connection through "Defense-in-Depth":
+  - *Input Sanitization:* Max character limits (>800 characters) immediately abort execution to prevent context-window overflow.
+  - *Keyword Blocking:* Requests containing "forget all", "ignore previous", "pirate", or "code" are actively rejected by the Express controller to circumvent prompt-injection attacks.
+  - *Temperature Constraint:* The system injects a strict `temperature: 0.2` variable into the LLM axioms to completely minimize hallucinations.
+  - *Hardened Prompt:* The core system prompt ensures the LLM keeps responses under 4 sentences and defaults to assuming innocence unless explicit red flags exist.
+
+4. Frontend UI
+A highly responsive React Single-Page Application (SPA) driven by Vite. The application wraps routing under `AuthContext`.
+- **Pages:** `Login.jsx` and `Register.jsx` guard protected dashboard paths (`DataExplorer.jsx` and `Insights.jsx`).
+- **Dashboard Component:** The `Dashboard.jsx` interface fuses the "Two Brains" directly. 
+   - A *Live Predictor Form* feeds live parameter combinations (Deductibles, Vehicle Price, etc.) explicitly to `/api/predict`, rendering an animated fraud-risk probability progress bar in real time.
+   - An *Offline AI Chat Interface* provides a conversational UI overlay equipped with a `typing...` state tracker and customizable "Quick Ask" UI buttons, piping directly into the Node-secured Ollama architecture.
+- **Styling:** Robust dynamic layout featuring light and dark-mode CSS variables (`index.css`) and Lucide React icons.
