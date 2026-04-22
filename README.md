@@ -27,3 +27,9 @@ This repository is fully configured for a seamless, one-click cloud deployment u
 ## Cloud Database Migration (Optional)
 
 If you prefer to host your database externally instead of the local instance, open `backend/server.js` and follow the commented instructions to replace the local connection string with your MongoDB Atlas URI.
+
+## Disclaimer & Fair Use
+
+**Prototype Status:** This application is developed solely as a prototype/academic project to demonstrate full-stack architecture and machine learning integration. It is not intended for production use or real-world insurance fraud evaluation.
+
+**Third-Party AI Models:** This project integrates [Ollama](https://ollama.com/) and utilizes Meta's LLaMA 3.2 1B model for natural language processing under fair use for educational and prototyping purposes. All rights and trademarks associated with LLaMA belong to Meta Platforms, Inc. The model is executed strictly locally for research/academic demonstration.
